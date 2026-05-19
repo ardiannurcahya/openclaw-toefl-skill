@@ -1,0 +1,49 @@
+{
+  "id": "toefl-skill",
+  "name": "TOEFL Training Platform",
+  "version": "1.0.0",
+  "description": "TOEFL iBT simulation web app + AI English tutor agent. Includes reading, listening, speaking, writing practice with DeepSeek evaluation and MiMo TTS.",
+  "author": "Ardian Nurcahya",
+  "type": "combo",
+  "entry": {
+    "agent": {
+      "id": "english",
+      "label": "TOEFL English Tutor",
+      "workspace": "agent"
+    },
+    "web": {
+      "type": "flask",
+      "dir": "web",
+      "port": 8765,
+      "service": "toefl-simulasi"
+    }
+  },
+  "dependencies": {
+    "system": ["redis-server", "ffmpeg"],
+    "pip": ["flask", "requests", "redis"],
+    "skills": []
+  },
+  "env": {
+    "TOEFL_ACCESS_TOKEN": {
+      "description": "Access token for the TOEFL web app",
+      "required": true,
+      "default": ""
+    },
+    "DEEPSEEK_API_KEY": {
+      "description": "DeepSeek API key for generating questions and evaluation",
+      "required": true
+    },
+    "MIMO_API_KEY": {
+      "description": "Xiaomi MiMo API key for TTS audio",
+      "required": false
+    },
+    "MIMO_BASE_URL": {
+      "description": "Xiaomi MiMo API base URL",
+      "default": "https://token-plan-sgp.xiaomimimo.com/v1"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ncardian/openclaw-toefl-skill"
+  }
+}

@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% set page = "results" %}
+{% block title %}TOEFL - Results{% endblock %}
+{% block content %}
+<div class="navbar">
+  <h1>🎯 TOEFL Simulation</h1>
+  <div class="nav-links">
+    <a href="/dashboard" class="btn btn-secondary" style="font-size:13px;padding:6px 14px;">Dashboard</a>
+    <a href="/history" class="btn btn-secondary" style="font-size:13px;padding:6px 14px;">History</a>
+    <button class="btn btn-danger" style="font-size:13px;padding:6px 14px;" onclick="logout()">Logout</button>
+  </div>
+</div>
+<div id="results-content">
+  <p class="text-center text-muted" style="padding:40px;">Loading results...</p>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function() {
+  var token = localStorage.getItem('toefl_token') || '';
+  function logout() { localStorage.removeItem('toefl_token'); window.location.href = '/'; }
+
+  function escapeHtml(text) {
+    var d = document.createElement('div'); d.textContent = text; return d.innerHTML;
+  }
+
+  var params = new URLSearchParams(window.location.search);
+  var resultId = params.get('id');
+
+  fetch('/api/history', { headers: { 'X-Token': token } })
+    .then(function(r) { if (r.status===401) { logout(); return []; } return r.json(); })
+    .then(function(history) {
+      var result;
+      if (resultId) {
+        result = history.find(function(r) { return r.id === resultId; });
+      }
+      if (!result) {
+        result = history[history.length - 1];
+      }
+
+      if (!result) {
+        document.getElementById('results-content').innerHTML = '<p class="text-center text-muted" style="padding:40px;">No results found. <a href="/dashboard">Start a test</a>.</p>';
+        return;
+      }
+
+      var html = '<h2>Test Results</h2>';
+      html += '<p class="text-muted mb-4">' + new Date(result.date).toLocaleString('en-US', { dateStyle:'full', timeStyle:'short' }) + '</p>';
+
+      if (result.total_score !== undefined) {
+        html += '<div class="card text-center">';
+        html += '<h1 style="font-size:56px;color:var(--accent);">' + result.total_score + '</h1>';
+        html += '<p class="text-muted">' + (result.type === 'full' ? 'Total TOEFL Score (0-120)' : 'Section Score (0-30)') + '</p>';
+        html += '</div>';
+      }
+
+      if (result.sections) {
+        result.sections.forEach(function(s) {
+          var icon = { reading: '📖', listening: '🎧', speaking: '🎤', writing: '✍️' }[s.type] || '📝';
+          html += '<div class="card">';
+          html += '<h3>' + icon + ' ' + s.type.charAt(0).toUpperCase() + s.type.slice(1);
+          if (s.score !== undefined) html += ' <span class="badge badge-success">' + s.score + '/30</span>';
+          html += '</h3>';
+
+          if (s.evaluation) {
+            var ev = s.evaluation;
+            var criteria = s.type === 'speaking'
+              ? ['clarity','grammar','vocabulary','structure','fluency','relevance']
+              : ['grammar','coherence','cohesion','vocabulary','argument_strength','academic_tone','task_response'];
+            criteria.forEach(function(c) {
+              if (ev[c]) {
+                html += '<div class="mt-2"><strong>' + c.replace(/_/g,' ').replace(/\b\w/g,function(l){return l.toUpperCase();}) + ':</strong> ' + escapeHtml(ev[c].feedback || '') + '</div>';
+              }
+            });
+            if (ev.improved_version || ev.revised_version) {
+              html += '<div class="mt-3"><strong>Improved Version:</strong><p style="line-height:1.8;">' + escapeHtml(ev.improved_version || ev.revised_version) + '</p></div>';
+            }
+          }
+
+          if (s.details) {
+            html += '<div class="mt-3"><strong>Correct: ' + (s.correct||0) + '/' + (s.total||0) + ' (' + (s.percentage||0) + '%)</strong></div>';
+          }
+
+          html += '</div>';
+        });
+      }
+
+      html += '<div class="text-center mt-4"><a href="/dashboard" class="btn">Back to Dashboard</a> <a href="/history" class="btn btn-secondary">View History</a></div>';
+      document.getElementById('results-content').innerHTML = html;
+    });
+
+  window.logout = logout;
+})();
+</script>
+{% endblock %}

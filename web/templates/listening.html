@@ -1,0 +1,368 @@
+{% extends "base.html" %}
+{% set page = "listening" %}
+{% block title %}TOEFL - Listening{% endblock %}
+{% block content %}
+<div class="timer-bar" id="timer-bar" style="display:none;">
+  <span><a href="/dashboard" style="color:var(--text2);">← Dashboard</a></span>
+  <span>Listening Section</span>
+  <span class="timer" id="timer">20:00</span>
+</div>
+
+<div id="loading" class="text-center" style="padding:80px 20px;">
+  <h2>🎧 Generating listening material...</h2>
+  <p class="text-muted mt-3">DeepSeek is creating a TOEFL-style lecture with questions.</p>
+  <div class="score-bar mt-4" style="width:200px;margin:0 auto;">
+    <div class="score-bar-fill" style="width:100%;animation:pulse 1.5s infinite;"></div>
+  </div>
+</div>
+
+<div id="listening-content" style="display:none;padding-top:60px;">
+  <div class="card text-center">
+    <h2>Listen to the Lecture</h2>
+    <p class="text-muted mb-4">You can replay the audio <strong id="replay-count">2</strong> more time(s)</p>
+    <div id="audio-status" style="margin-bottom:16px;"></div>
+    <audio id="audio-player" controls style="width:100%;max-width:500px;" onplay="onAudioPlay()"></audio>
+    <div id="audio-loading" style="display:none;margin-top:12px;color:var(--text2);">Generating audio...</div>
+    <div id="audio-error" style="display:none;margin-top:12px;color:var(--danger);"></div>
+  </div>
+  <div id="questions"></div>
+  <div style="text-align:center;padding:20px;" id="submit-area">
+    <button class="btn" id="submit-btn" onclick="submitListening()" style="font-size:16px;padding:12px 40px;">Submit Answers</button>
+  </div>
+</div>
+
+<div id="results-content" style="display:none;padding-top:60px;"></div>
+<div id="leave-modal" class="modal-overlay" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);z-index:9999;align-items:center;justify-content:center;">
+  <div class="modal-content" style="background:#1a1a2e;border:1px solid #16213e;border-radius:16px;padding:32px;max-width:400px;width:90%;text-align:center;">
+    <h3 style="margin:0 0 8px 0;color:#e0e0e0;">⚠️ Leave Test?</h3>
+    <p style="color:#a0a0a0;margin:0 0 24px 0;">You have an unfinished test. Your progress will be saved. Are you sure you want to leave?</p>
+    <div style="display:flex;gap:12px;justify-content:center;">
+      <button id="modal-stay-btn" style="padding:10px 24px;border:1px solid #0f3460;border-radius:8px;background:transparent;color:#e0e0e0;cursor:pointer;font-size:14px;">Stay</button>
+      <button id="modal-leave-btn" style="padding:10px 24px;border:none;border-radius:8px;background:#e94560;color:white;cursor:pointer;font-size:14px;">Leave</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function() {
+  var token = localStorage.getItem('toefl_token') || '';
+  var listenData = null;
+  var timeLeft = 20 * 60;
+  var timerInterval = null;
+  var answers = {};
+  var replayRemaining = 2;
+  var audioPlayed = false;
+  var autoSaveInterval = null;
+
+  function apiHeaders() { return { 'X-Token': token, 'Content-Type': 'application/json' }; }
+  function logout() { localStorage.removeItem('toefl_token'); window.location.href = '/'; }
+
+  // ── Navigation Guard ──
+  var testStarted = false;
+
+  function showLeaveModal() {
+    document.getElementById('leave-modal').style.display = 'flex';
+  }
+
+  function hideLeaveModal() {
+    document.getElementById('leave-modal').style.display = 'none';
+  }
+
+  function markTestStarted() {
+    if (!testStarted) {
+      testStarted = true;
+    }
+  }
+
+  window.addEventListener('popstate', function(e) {
+    if (testStarted) {
+      e.preventDefault();
+      history.pushState(null, '', window.location.href);
+      showLeaveModal();
+    }
+  });
+
+  window.addEventListener('beforeunload', function(e) {
+    if (testStarted) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+
+  document.addEventListener('DOMContentLoaded', function() {
+    var stayBtn = document.getElementById('modal-stay-btn');
+    var leaveBtn = document.getElementById('modal-leave-btn');
+    
+    if (stayBtn) {
+      stayBtn.addEventListener('click', function() {
+        hideLeaveModal();
+      });
+    }
+    
+    if (leaveBtn) {
+      leaveBtn.addEventListener('click', function() {
+        testStarted = false;
+        if (typeof saveSessionData === 'function') saveSessionData();
+        window.location.href = '/dashboard';
+      });
+    }
+  });
+
+  var audioCache = null;
+
+  function startTimer() {
+    document.getElementById('timer-bar').style.display = 'flex';
+    updateTimerDisplay();
+    timerInterval = setInterval(function() {
+      timeLeft--;
+      updateTimerDisplay();
+      if (timeLeft <= 0) { clearInterval(timerInterval); submitListening(); }
+    }, 1000);
+  }
+
+  function updateTimerDisplay() {
+    var m = Math.floor(timeLeft / 60), s = timeLeft % 60;
+    var el = document.getElementById('timer');
+    el.textContent = m + ':' + (s < 10 ? '0' : '') + s;
+    el.className = 'timer';
+    if (timeLeft < 60) el.classList.add('timer-danger');
+    else if (timeLeft < 300) el.classList.add('timer-warning');
+  }
+
+  function onAudioPlay() {
+    markTestStarted();
+    if (!audioPlayed) {
+      audioPlayed = true;
+    }
+  }
+
+  function loadAudioFromCache(audioB64) {
+    var loadingEl = document.getElementById("audio-loading");
+    var player = document.getElementById("audio-player");
+    loadingEl.style.display = "none";
+    player.src = "data:audio/mp3;base64," + audioB64;
+    player.style.display = "block";
+    document.getElementById("audio-status").textContent = "Audio ready (from cache).";
+    audioCache = audioB64;
+  }
+
+  function loadAudio(text) {
+    var loadingEl = document.getElementById('audio-loading');
+    var errorEl = document.getElementById('audio-error');
+    var player = document.getElementById('audio-player');
+    loadingEl.style.display = 'block';
+    errorEl.style.display = 'none';
+
+    fetch('/api/sections/listening/audio', {
+      method: 'POST',
+      headers: apiHeaders(),
+      body: JSON.stringify({ text: text })
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      loadingEl.style.display = 'none';
+      if (data.audio) {
+        player.src = 'data:audio/mp3;base64,' + data.audio;
+        audioCache = data.audio;
+        player.style.display = 'block';
+        document.getElementById('audio-status').textContent = 'Audio ready. Press play to listen.';
+      } else {
+        errorEl.textContent = 'Failed to generate audio. You can read the transcript below.';
+        errorEl.style.display = 'block';
+        player.style.display = 'none';
+      }
+    })
+    .catch(function() {
+      loadingEl.style.display = 'none';
+      errorEl.textContent = 'Audio generation failed. You can read the transcript below.';
+      errorEl.style.display = 'block';
+      player.style.display = 'none';
+    });
+  }
+
+  function replayAudio() {
+    if (replayRemaining <= 0) {
+      alert('You have used all replays (max 2).');
+      return;
+    }
+    replayRemaining--;
+    document.getElementById('replay-count').textContent = replayRemaining;
+    var player = document.getElementById('audio-player');
+    player.currentTime = 0;
+    player.play().catch(function() {});
+  }
+
+  function selectOption(qid, opt) {
+    markTestStarted();
+    answers[qid] = opt;
+    var btns = document.querySelectorAll('.q-' + qid + ' .option-btn');
+    btns.forEach(function(b) { b.classList.remove('selected'); });
+    var selected = document.querySelector('.q-' + qid + ' .option-btn[data-opt="' + opt + '"]');
+    if (selected) selected.classList.add('selected');
+  }
+
+  function escapeHtml(text) {
+    var d = document.createElement('div'); d.textContent = text; return d.innerHTML;
+  }
+
+  function renderQuestions(questions) {
+    var html = '';
+    questions.forEach(function(q) {
+      var optLabels = ['A','B','C','D'];
+      html += '<div class="card q-' + q.id + '"><h3>Question ' + q.id + '</h3>';
+      html += '<p style="margin-bottom:12px;">' + escapeHtml(q.question) + '</p>';
+      q.options.forEach(function(opt, i) {
+        html += '<button class="option-btn" data-opt="' + optLabels[i] + '" onclick="selectOptionWrapper(' + q.id + ',\'' + optLabels[i] + '\')">';
+        html += '<strong>' + optLabels[i] + '.</strong> ' + escapeHtml(opt);
+        html += '</button>';
+      });
+      html += '</div>';
+    });
+    document.getElementById('questions').innerHTML = html;
+  }
+
+  function submitListening() {
+    testStarted = false;
+    if (timerInterval) clearInterval(timerInterval);
+    fetch('/api/session/clear', { method: 'POST', headers: apiHeaders() }).catch(function() {});
+    var btn = document.getElementById('submit-btn');
+    btn.disabled = true;
+    btn.textContent = 'Submitting...';
+
+    fetch('/api/sections/listening/submit', {
+      method: 'POST',
+      headers: apiHeaders(),
+      body: JSON.stringify({
+        questions: listenData.questions,
+        answers: answers,
+        transcript: listenData.transcript
+      })
+    })
+    .then(function(r) { if (r.status===401) { logout(); throw new Error('auth'); } return r.json(); })
+    .then(function(result) {
+      document.getElementById('timer-bar').style.display = 'none';
+      document.getElementById('listening-content').style.display = 'none';
+      var resHtml = '<h2>Listening Results</h2>';
+      resHtml += '<div class="card text-center"><h1 style="font-size:48px;color:var(--accent);">' + result.score + '/30</h1>';
+      resHtml += '<p class="text-muted">' + result.correct + ' of ' + result.total + ' correct (' + result.percentage + '%)</p></div>';
+      resHtml += '<div class="card"><h3>Transcript</h3><p style="line-height:1.8;white-space:pre-wrap;">' + escapeHtml(listenData.transcript) + '</p></div>';
+      result.details.forEach(function(d) {
+        var cls = d.is_correct ? 'correct' : 'wrong';
+        resHtml += '<div class="card" style="border-left:4px solid ' + (d.is_correct ? 'var(--success)' : 'var(--danger)') + ';">';
+        resHtml += '<strong>' + (d.is_correct ? '✅' : '❌') + ' Question ' + d.id + ':</strong> ' + escapeHtml(d.question);
+        resHtml += '<div class="mt-2"><span class="text-muted">Your answer:</span> <strong>' + (d.user_answer || '-') + '</strong></div>';
+        resHtml += '<div><span class="text-muted">Correct answer:</span> <strong style="color:var(--success);">' + d.correct + '</strong></div>';
+        if (d.explanation) resHtml += '<div class="mt-2 text-muted">' + escapeHtml(d.explanation) + '</div>';
+        resHtml += '</div>';
+      });
+      resHtml += '<div class="text-center mt-4"><a href="/dashboard" class="btn">Back to Dashboard</a></div>';
+      document.getElementById('results-content').innerHTML = resHtml;
+      document.getElementById('results-content').style.display = 'block';
+
+      fetch('/api/results/save', {
+        method: 'POST',
+        headers: apiHeaders(),
+        body: JSON.stringify({
+          type: 'single',
+          sections: [{ type: 'listening', score: result.score, correct: result.correct, total: result.total, percentage: result.percentage, details: result.details }],
+          total_score: result.score
+        })
+      }).catch(function() {});
+    })
+    .catch(function(e) { if (e.message !== 'auth') alert('Submission failed.'); });
+  }
+
+  // ── Check resume first, then load content ──
+  function initListening() {
+    fetch('/api/session/resume', { headers: { 'X-Token': token } })
+      .then(function(r) { return r.json(); })
+      .then(function(sess) {
+        if (sess && sess.has_active && sess.section === 'listening' && sess.state && sess.state.questions && sess.state.transcript) {
+          listenData = sess.state;
+          if (sess.state.answers) {
+            Object.keys(sess.state.answers).forEach(function(qid) {
+              answers[parseInt(qid)] = sess.state.answers[qid];
+            });
+          }
+          if (sess.state.replayRemaining !== undefined) {
+            replayRemaining = sess.state.replayRemaining;
+            document.getElementById('replay-count').textContent = replayRemaining;
+          }
+          if (sess.state.timerRemaining && sess.state.timerRemaining > 0) {
+            timeLeft = sess.state.timerRemaining;
+          }
+          if (sess.state.audioPlayed) {
+            audioPlayed = true;
+          }
+          document.getElementById('loading').style.display = 'none';
+          document.getElementById('listening-content').style.display = 'block';
+          if (listenData.questions && listenData.questions.length > 0) {
+            renderQuestions(listenData.questions);
+          }
+          Object.keys(answers).forEach(function(qid) {
+            var btn = document.querySelector('.q-' + qid + ' .option-btn[data-opt="' + answers[qid] + '"]');
+            if (btn) btn.classList.add('selected');
+          });
+          if (sess.state.audioData) {
+            loadAudioFromCache(sess.state.audioData);
+          }
+          startTimer();
+          updateTimerDisplay();
+          testStarted = true;
+          return;
+        }
+        if (sess && sess.has_active) {
+          fetch('/api/session/clear', { method: 'POST', headers: apiHeaders() }).catch(function() {});
+        }
+        return fetch('/api/sections/listening', { headers: { 'X-Token': token } })
+          .then(function(r) { if (r.status===401) { logout(); throw new Error('auth'); } return r.json(); })
+          .then(function(data) {
+            listenData = data;
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('listening-content').style.display = 'block';
+            if (data.questions && data.questions.length > 0) {
+              renderQuestions(data.questions);
+            }
+            if (data.transcript) {
+              loadAudio(data.transcript);
+            }
+            startTimer();
+          });
+      })
+      .catch(function(e) {
+        if (e.message !== 'auth') {
+          document.getElementById('loading').innerHTML = '<h2 style="color:var(--danger);">Failed to load</h2><p class="text-muted">Please try again.</p><a href="/dashboard" class="btn mt-4">Back to Dashboard</a>';
+        }
+      });
+  }
+
+  initListening();
+
+  // Auto-save every 10 seconds (include questions + transcript for resume)
+  autoSaveInterval = setInterval(function() {
+    if (!listenData) return;
+    fetch('/api/session/save', {
+      method: 'POST',
+      headers: apiHeaders(),
+      body: JSON.stringify({
+        section: 'listening',
+        state: { answers: answers, timerRemaining: timeLeft, replayRemaining: replayRemaining, audioPlayed: audioPlayed, questions: listenData.questions, transcript: listenData.transcript, audioData: audioCache }
+      })
+    }).catch(function() {});
+  }, 10000);
+
+  window.selectOptionWrapper = selectOption;
+  window.submitListening = submitListening;
+  window.onAudioPlay = onAudioPlay;
+  window.replayAudio = replayAudio;
+
+  var player = document.getElementById('audio-player');
+  player.addEventListener('ended', function() {
+    if (replayRemaining > 0) {
+      document.getElementById('audio-status').innerHTML = 'Lecture ended. <a href="#" onclick="replayAudio();return false;" style="color:var(--accent);">Replay (' + replayRemaining + ' left)</a>';
+    }
+  });
+})();
+</script>
+{% endblock %}
