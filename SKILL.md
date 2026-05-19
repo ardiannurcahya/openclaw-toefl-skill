@@ -2,7 +2,7 @@
 
 > Personal project — learning English with AI. Dibuat iseng buat belajar TOEFL.
 
-> ⚠️ No license — this is a personal experimental project.
+> Personal project — no license, just for learning.
 
 ## Features
 

@@ -80,6 +80,3 @@ Required env vars:
 | `Simulasi TOEFL` | Full simulation |
 | `Review kelemahan saya` | Review weaknesses |
 
-## 🔐 License
-
-Private — Ardian Nurcahya
