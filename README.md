@@ -1,28 +1,20 @@
 # TOEFL Training Platform 🎓
 
-> Personal project — learning English with AI. Dibuat iseng-iseng aja buat belajar TOEFL.
+> Personal project — learning English with AI. Just a fun side project to practice TOEFL.
 
-## 🔗 Repo Links
+## 🔗 Links
 - **Owner:** [ardiannurcahya](https://github.com/ardiannurcahya)
 - **Skill:** OpenClaw skill — install via `openclaw skill install`
 
 ---
 
-## 🎚️ Strictness Level
-
-Bisa atur tingkat ketegasan tutor:
-- `Set strictness 10` — sangat tegas, zero sugarcoating
-- `Set strictness 5` — seimbang
-- `Set strictness 1` — santai
-- Default: **9 (Sangat Tegas)**
-
 ## ✨ Features
 
-### 🤖 AI English Tutor
-- Daily structured TOEFL lessons (WhatsApp/Telegram)
-- Speaking & writing evaluation with ETS rubrics
-- TTS voice pronunciation & listening practice
-- Strict, honest feedback — no sugarcoating
+### 🤖 AI English Tutor (WhatsApp/Telegram)
+- Daily structured TOEFL lessons
+- Speaking & writing evaluation using ETS rubrics
+- TTS voice for pronunciation practice & listening
+- Voice message support for speaking practice
 
 ### 🌐 Web Simulation (Flask + SQLite + Redis)
 - **Reading:** Academic passages + 5 question types + timer
@@ -31,7 +23,14 @@ Bisa atur tingkat ketegasan tutor:
 - **Writing:** TOEFL prompts + 30min timer + auto-save
 - **Session Resume:** Auto-save every 10s. Resume after close/crash
 - **Results History:** Track all past scores
-- **Modal Guard:** Prevents accidental navigation during active tests
+
+## 🎚️ Strictness Level
+
+You can adjust how strict the tutor is:
+- `Set strictness 10` — Very strict, zero sugarcoating
+- `Set strictness 5` — Balanced
+- `Set strictness 1` — Gentle
+- Default: **9 (Very Strict)**
 
 ## 🏗️ Tech Stack
 
@@ -51,7 +50,9 @@ Bisa atur tingkat ketegasan tutor:
 toefl-skill/
 ├── SKILL.md          # OpenClaw skill documentation
 ├── skill.json         # Skill manifest
-├── agent/             # English Tutor agent (SOUL, README, configs)
+├── install.sh         # One-command setup script
+├── uninstall.sh       # Cleanup script
+├── agent/             # English Tutor agent configs
 └── web/               # Flask web app
     ├── app.py
     ├── database.py    # SQLite layer
@@ -60,23 +61,25 @@ toefl-skill/
     └── static/        # CSS + JS
 ```
 
-## 🚀 Installation (OpenClaw)
+## 🚀 Installation
 
 ```bash
-openclaw skill install git@github.com:ardiannurcahya/openclaw-toefl-skill.git
+git clone git@github.com:ardiannurcahya/openclaw-toefl-skill.git
+cd openclaw-toefl-skill
+sudo ./install.sh
 ```
 
-Required env vars:
-- `DEEPSEEK_API_KEY`
-- `MIMO_API_KEY` (optional, for TTS)
-- `TOEFL_ACCESS_TOKEN`
+Required env vars (set in `web/.env`):
+- `DEEPSEEK_API_KEY` — for question generation & evaluation
+- `TOEFL_ACCESS_TOKEN` — for web app login
+- `MIMO_API_KEY` — (optional) for TTS audio
 
-## 📬 Commands for English Tutor
+## 💬 Commands
 
 | Command | Action |
 |---------|--------|
 | `Mulai latihan hari ini` | Start daily session |
 | `Latih speaking` / `writing` / `reading` / `listening` | Focus practice |
 | `Simulasi TOEFL` | Full simulation |
+| `Set strictness <1-10>` | Adjust strictness level |
 | `Review kelemahan saya` | Review weaknesses |
-
