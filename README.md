@@ -1,6 +1,8 @@
 # TOEFL Training Platform 🎓
 
-> Personal project — learning English with AI. Just a fun side project to practice TOEFL.
+> Personal project — learning English with AI. Just a fun side project to practice English.
+
+> ⚠️ **Disclaimer:** This is NOT a guaranteed TOEFL prep course. It's just a daily learning tool. Use it for practice, but don't expect this alone to boost your TOEFL score. Real TOEFL tests require professional guidance, official materials, and understanding of the actual test format.
 
 ## 🔗 Links
 - **Owner:** [ardiannurcahya](https://github.com/ardiannurcahya)
