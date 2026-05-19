@@ -1,30 +1,26 @@
 # TOEFL Training Platform (OpenClaw Skill)
 
-> Personal project — learning English with AI. Just a fun side project for TOEFL practice.
+> Complete TOEFL iBT preparation system: AI tutor + web-based simulation exams.
 
 ## Features
 
-### AI English Tutor (WhatsApp/Telegram)
+### 🎓 AI English Tutor (WhatsApp/Telegram)
 - Daily structured lessons: Warm-up → Vocabulary → Grammar → Reading → Listening → Speaking → Writing → Evaluation
 - Strict ETS-style evaluation with detailed feedback
-- TTS voice for pronunciation, listening transcripts, and speaking prompts
+- TTS voice for pronunciation, listening transcript, and speaking prompts
 - Voice message support for speaking practice
 
-### TOEFL Simulation Web App
+### 🌐 TOEFL Simulation Web App
 Full TOEFL iBT simulation at `http://<vps-ip>:8765/`
 - **Reading**: Academic passages with 5 question types (main idea, detail, inference, vocabulary, negative fact)
 - **Listening**: Lecture/conversation transcripts with TTS audio playback + comprehension questions
 - **Speaking**: TOEFL prompts with 60s timer + voice recording + ETS rubric evaluation
 - **Writing**: TOEFL prompts with 30min timer + auto-save + detailed essay evaluation
-- **Session Resume**: Auto-saves progress every 10s. Resume from where you left off.
+- **Session Resume**: Auto-saves progress every 10s. Resume from where you left off even after closing the browser
 - **Results History**: Track all past test scores and improvements
-- **Modal Guard**: Prevents accidental navigation during active tests
+- **Custom Modal Guard**: Prevents accidental navigation during active tests
 
-### Strictness Level
-Adjustable strictness from 1 (gentle) to 10 (very strict). Default: 9.
-Use `Set strictness <level>` command with the tutor.
-
-## Tech Stack
+### Tech Stack
 - **Backend**: Python Flask + SQLite + Redis
 - **AI**: DeepSeek API (question generation & evaluation)
 - **TTS**: Xiaomi MiMo `mimo-v2.5-tts`
@@ -41,7 +37,8 @@ sudo ./install.sh
 
 ## Configuration
 
-Edit `web/.env` after installation:
+Required environment variables (in `web/.env`):
+
 ```
 DEEPSEEK_API_KEY=sk-your-key
 TOEFL_ACCESS_TOKEN=your-secure-token
@@ -53,3 +50,15 @@ MIMO_API_KEY=your-mimo-key  # optional
 1. **Chat with English Tutor**: Send messages to the English agent on WhatsApp/Telegram
 2. **Take Practice Tests**: Open `http://<vps-ip>:8765/` and login with your token
 3. **Review Results**: Check test history in the web app or discuss with the tutor
+
+## Commands for English Tutor
+
+| Command | Action |
+|---------|--------|
+| `Mulai latihan hari ini` | Start daily session |
+| `Latih speaking` | Focus on speaking |
+| `Latih writing` | Focus on writing |
+| `Latih reading` | Focus on reading |
+| `Latih listening` | Focus on listening |
+| `Simulasi TOEFL` | Full simulation |
+| `Review kelemahan saya` | Review weaknesses |
