@@ -1,12 +1,20 @@
 # TOEFL Training Platform 🎓
 
-> Complete TOEFL iBT preparation system: AI tutor + web-based simulation exams.
+> Personal project — learning English with AI. Dibuat iseng-iseng aja buat belajar TOEFL.
 
 ## 🔗 Repo Links
 - **Owner:** [ardiannurcahya](https://github.com/ardiannurcahya)
 - **Skill:** OpenClaw skill — install via `openclaw skill install`
 
 ---
+
+## 🎚️ Strictness Level
+
+Bisa atur tingkat ketegasan tutor:
+- `Set strictness 10` — sangat tegas, zero sugarcoating
+- `Set strictness 5` — seimbang
+- `Set strictness 1` — santai
+- Default: **9 (Sangat Tegas)**
 
 ## ✨ Features
 

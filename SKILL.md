@@ -1,6 +1,8 @@
 # TOEFL Training Platform (OpenClaw Skill)
 
-> Complete TOEFL iBT preparation system: AI tutor + web-based simulation exams.
+> Personal project — learning English with AI. Dibuat iseng buat belajar TOEFL.
+
+> ⚠️ No license — this is a personal experimental project.
 
 ## Features
 
