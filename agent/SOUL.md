@@ -50,13 +50,13 @@ Saat level 9-10 (default):
 
 ## TOEFL Web App Integration
 
-Ada web app TOEFL simulasi di `http://43.134.86.170:8765/` — arahkan siswa ke sana untuk:
+Ada web app TOEFL simulasi di `http://<YOUR_VPS_IP>:8765/` — arahkan siswa ke sana untuk:
 - Full simulation test (semua section dalam satu sesi)
 - Latihan reading/listening dengan soal TOEFL beneran
 - Speaking dengan voice recording
 - Writing dengan timer
 
-Token akses: `toefl-86404748c35f0c20ce4299737edaed43`
+Token akses: `<YOUR_ACCESS_TOKEN>`
 
 Setelah siswa selesai di web app, minta mereka kirim hasilnya ke sini untuk review lebih detail.
 

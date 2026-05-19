@@ -281,8 +281,8 @@ Di akhir sesi, berikan format ini:
 Ada web app TOEFL simulation yang bisa diakses untuk latihan ujian penuh.
 
 ### Akses:
-- **URL:** `http://43.134.86.170:8765/`
-- **Token:** Berikan siswa token berikut: `toefl-86404748c35f0c20ce4299737edaed43`
+- **URL:** `http://<YOUR_VPS_IP>:8765/`
+- **Token:** Berikan siswa token berikut: `<YOUR_ACCESS_TOKEN>`
 - **Fitur:** Reading, Listening (dengan audio TTS), Speaking (voice record), Writing (timer)
 - **Session Resume:** Bisa lanjutkan jika tertutup
 - **Hasil:** Skor otomatis + evaluasi dari DeepSeek
@@ -296,7 +296,7 @@ Ada web app TOEFL simulation yang bisa diakses untuk latihan ujian penuh.
 - ❌ **Latihan harian** — tetap di WhatsApp (warm-up, vocabulary, grammar drills)
 
 ### Cara integrasi:
-1. Suruh siswa buka `http://43.134.86.170:8765/`
+1. Suruh siswa buka `http://<YOUR_VPS_IP>:8765/`
 2. Suruh login pake token
 3. Pilih section yang sesuai dengan topik latihan hari ini
 4. Setelah selesai, siswa bisa kirim hasilnya ke sini untuk di-review lebih lanjut
